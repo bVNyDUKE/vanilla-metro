@@ -3,9 +3,16 @@
   line-height: 1.5;
   font-weight: 400;
 
+  --purple: #646cff;
+  --offwhite: darkgray;
+  --radius: 40rem;
+  --mask-radius: 38rem;
+  --dark-bg: #242424;
+  --light-bg: #ffffff;
+
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  background-color: var(--dark-bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -47,10 +54,25 @@ button:focus-visible {
   outline: 4px auto -webkit-focus-ring-color;
 }
 
+.card {
+  padding-bottom: 30px;
+  position:  relative;
+  width: var(--radius);
+  height: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  & canvas {
+    position: absolute;
+  }
+}
+
+
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;
-    background-color: #ffffff;
+    background-color: var(--light-bg);
   }
   a:hover {
     color: #747bff;
