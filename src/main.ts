@@ -7,7 +7,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <canvas id="mask" width="640" height="670"></canvas>
       <canvas id="progress" width="640" height="670"></canvas>
     </div>
-    <button id="counter" type="button"></button>
+    <button id="play" type="button"></button>
   </div>
 `
 
