@@ -7,6 +7,7 @@ let bps = bpm / 60;
 let beatsPerMeasure = 4;
 let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
 let playing = false;
+let wasPaused = false;
 let start = 0;
 
 export function setupMetronome() {
@@ -51,7 +52,15 @@ function drawProgress(){
   ctx.lineWidth = 10;
 
   requestAnimationFrame((timestamp) => {
-    if(!playing) return;
+    if(!playing){
+      wasPaused = true;
+      return;
+    };
+
+    if(wasPaused){
+      start = timestamp;
+      wasPaused = false;
+    }
 
     const elapsed = timestamp - start;
     start = timestamp;
