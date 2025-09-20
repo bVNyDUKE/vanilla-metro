@@ -1,9 +1,11 @@
 const TWELVE_OCLOCK = -Math.PI/2;
 const FULL_CIRCLE = Math.PI * 1.5 - TWELVE_OCLOCK;
-let count = TWELVE_OCLOCK;
 
+let count = TWELVE_OCLOCK;
 let bpm = 120;
 let bps = bpm / 60;
+let beatsPerMeasure = 4;
+let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
 let playing = false;
 let start = 0;
 
@@ -31,8 +33,13 @@ function drawControlButton(){
   const element = document.querySelector<HTMLButtonElement>("#play")!;
   const togglePlay = () => {
     playing = !playing;
-    element.innerHTML = playing ? "Pause" : "Play";
-    if(playing){drawProgress()};
+    if(playing){
+      element.innerHTML = "Pause";
+      drawProgress()
+    } else {
+      start = 0;
+      element.innerHTML = "Play"
+    };
   };
   element.innerHTML = "Play"
   element.addEventListener('click', () => togglePlay());
@@ -48,7 +55,7 @@ function drawProgress(){
 
     const elapsed = timestamp - start;
     start = timestamp;
-    count += getIncrement(bps, elapsed);
+    count += elapsed * radiansPerMs;
     if(count > Math.PI * 1.5){
       count = TWELVE_OCLOCK;
       ctx.clearRect(0, 0, 640, 670);
@@ -58,10 +65,4 @@ function drawProgress(){
     ctx.stroke();
     drawProgress();
   });
-}
-
-function getIncrement(bps: number, elapsed: number){
-  const radiansPerMs = FULL_CIRCLE / (bps * 1_000);
-  const increment = elapsed * radiansPerMs;
-  return increment;
 }
