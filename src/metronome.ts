@@ -1,10 +1,17 @@
+const twelveOClock = -Math.PI/2;
+let count = twelveOClock;
+let playing = false;
+
 export function setupMetronome(element: HTMLButtonElement) {
   drawMainCircle();
-  let interval = drawProgress();
+
   const togglePlay = () => {
-    clearInterval(interval)
+    playing = !playing;
+    element.innerHTML = playing ? "Pause" : "Play";
+    if(playing){drawProgress()};
   };
-  element.innerHTML = `Pause`
+
+  element.innerHTML = "Play"
   element.addEventListener('click', () => togglePlay());
 }
 
@@ -26,18 +33,13 @@ function drawMainCircle(){
   ctx.stroke();
 }
 
-const twelveOClock = -Math.PI/2;
-
 function drawProgress(){
   let ctx = getCtx("#progress");
-  if(!ctx) return;
+  if(!ctx) return 0;
   ctx.strokeStyle = "orange";
   ctx.lineWidth = 10;
 
-  let count = twelveOClock;
-  let interval = 16.66;
-  let first = true;
-  return setInterval(() => {
+  requestAnimationFrame(() => {
     count += 0.01;
     if(count > Math.PI * 1.5){
       console.log('clearing');
@@ -47,6 +49,6 @@ function drawProgress(){
     ctx.beginPath();
     ctx.arc(320, 335, 300, twelveOClock, count);
     ctx.stroke();
-    first = false;
-  }, interval)
+    if(playing){drawProgress()}
+  })
 }
