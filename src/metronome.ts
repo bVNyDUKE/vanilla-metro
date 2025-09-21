@@ -1,18 +1,24 @@
-const TWELVE_OCLOCK = -Math.PI/2;
-const FULL_CIRCLE = Math.PI * 1.5 - TWELVE_OCLOCK;
+const FULL_BAR = -Math.PI/2;
+const FULL_CIRCLE = Math.PI * 1.5 - FULL_BAR;
+const FULL_BEAT = FULL_BAR / 4;
 
-let count = TWELVE_OCLOCK;
-let bpm = 170;
+let barCount = FULL_BAR;
+let beatCount = FULL_BEAT;
+
+let bpm = 60;
 let bps = bpm / 60;
 let beatsPerMeasure = 4;
 let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
 let playing = false;
 let wasPaused = false;
-let start = 0;
+
+let barStart = 0;
+let beatStart = 0;
 
 export function setupMetronome() {
   drawMainCircle();
-  drawControlButton();
+  const ctx = initProgress();
+  drawControlButton(ctx);
 }
 
 function getCtx(selector: string){
@@ -30,15 +36,22 @@ function drawMainCircle(){
   ctx.stroke();
 }
 
-function drawControlButton(){
+function initProgress(){
+  let ctx = getCtx("#progress");
+  ctx.strokeStyle = "orange";
+  ctx.lineWidth = 10;
+  return ctx;
+}
+
+function drawControlButton(ctx: CanvasRenderingContext2D){
   const element = document.querySelector<HTMLButtonElement>("#play")!;
   const togglePlay = () => {
     playing = !playing;
     if(playing){
       element.innerHTML = "Pause";
-      drawProgress()
+      startMetronome(ctx)
     } else {
-      start = 0;
+      barStart = 0;
       element.innerHTML = "Play"
     };
   };
@@ -46,48 +59,70 @@ function drawControlButton(){
   element.addEventListener('click', () => togglePlay());
 }
 
-function drawProgress(){
-  let ctx = getCtx("#progress");
-  ctx.strokeStyle = "orange";
-  ctx.lineWidth = 10;
-
+function startMetronome(ctx: CanvasRenderingContext2D){
   requestAnimationFrame((timestamp) => {
+    const fullBarComplete = barProgress(ctx, timestamp)
+    if(fullBarComplete){
+      playTone();
+    }
+    startMetronome(ctx);
+  });
+}
+
+function barProgress(ctx: CanvasRenderingContext2D, timestamp: number){
     if(!playing){
       wasPaused = true;
       return;
     };
 
     if(wasPaused){
-      start = timestamp;
+      barStart = timestamp;
       wasPaused = false;
     }
 
-    const elapsed = timestamp - start;
-    start = timestamp;
-    count += elapsed * radiansPerMs;
-    if(count > Math.PI * 1.5){
-      playTone()
-      count = TWELVE_OCLOCK;
+    const elapsed = timestamp - barStart;
+    barStart = timestamp;
+    barCount += elapsed * radiansPerMs;
+    if(barCount > Math.PI * 1.5){
+      barCount = FULL_BAR;
       ctx.clearRect(0, 0, 640, 670);
+      return true;
     }
     ctx.beginPath();
-    ctx.arc(320, 335, 300, TWELVE_OCLOCK, count);
+    ctx.arc(320, 335, 300, FULL_BAR, barCount);
     ctx.stroke();
-    drawProgress();
-  });
+}
+
+function beatProgress(timestamp: number){
+    if(!playing){
+      wasPaused = true;
+      return;
+    };
+
+    if(wasPaused){
+      beatStart = timestamp;
+      wasPaused = false;
+    }
+
+    const elapsed = timestamp - beatStart;
+    beatStart = timestamp;
+    beatCount += elapsed * radiansPerMs;
+    if(beatCount > (Math.PI * 1.5) / 4){
+      beatCount = FULL_BEAT;
+      return true;
+    }
 }
 
 const ac = new AudioContext();
 const gainNode = ac.createGain();
 gainNode.connect(ac.destination);
 
-
 function playTone(){
   const osc = ac.createOscillator();
   osc.connect(gainNode);
-  osc.type = "sine";
-  osc.frequency.value = 38.89087296526011 * 6;
 
+  osc.type = "sine";
+  osc.frequency.value = 3520;
   osc.start();
-  setTimeout(() => osc.stop(), 200);
+  osc.stop(ac.currentTime + 0.1)
 }
