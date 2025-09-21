@@ -12,8 +12,11 @@ let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
 let playing = false;
 let wasPaused = false;
 
-let barStart = 0;
-let beatStart = 0;
+let barStart: number;
+let beatStart: number;
+
+let ac: AudioContext;
+let gainNode: GainNode;
 
 export function setupMetronome() {
   drawMainCircle();
@@ -45,65 +48,68 @@ function initProgress(){
 
 function drawControlButton(ctx: CanvasRenderingContext2D){
   const element = document.querySelector<HTMLButtonElement>("#play")!;
+
   const togglePlay = () => {
     playing = !playing;
     if(playing){
       element.innerHTML = "Pause";
+      ac = new AudioContext();
+      gainNode = ac.createGain();
+      gainNode.connect(ac.destination);
+
       startMetronome(ctx)
     } else {
       barStart = 0;
+      beatStart = 0;
       element.innerHTML = "Play"
     };
   };
+
   element.innerHTML = "Play"
-  element.addEventListener('click', () => togglePlay());
+  element.addEventListener('click', togglePlay);
 }
 
 function startMetronome(ctx: CanvasRenderingContext2D){
   requestAnimationFrame((timestamp) => {
+    if(!playing){
+      wasPaused = true;
+      return;
+    };
+    if(wasPaused){
+      barStart = timestamp;
+      beatStart = timestamp;
+      wasPaused = false;
+    }
+
     const fullBarComplete = barProgress(ctx, timestamp)
     if(fullBarComplete){
-      playTone();
+      playBarNote();
+    }
+    const beatComplete = beatProgress(timestamp);
+    if(beatComplete && !fullBarComplete){
+      playBeatNote();
     }
     startMetronome(ctx);
   });
 }
 
 function barProgress(ctx: CanvasRenderingContext2D, timestamp: number){
-    if(!playing){
-      wasPaused = true;
-      return;
-    };
-
-    if(wasPaused){
-      barStart = timestamp;
-      wasPaused = false;
-    }
-
-    const elapsed = timestamp - barStart;
-    barStart = timestamp;
-    barCount += elapsed * radiansPerMs;
-    if(barCount > Math.PI * 1.5){
-      barCount = FULL_BAR;
-      ctx.clearRect(0, 0, 640, 670);
-      return true;
-    }
-    ctx.beginPath();
-    ctx.arc(320, 335, 300, FULL_BAR, barCount);
-    ctx.stroke();
+  barStart ??= timestamp;
+  const elapsed = timestamp - barStart;
+  barStart = timestamp;
+  barCount += elapsed * radiansPerMs;
+  if(barCount > Math.PI * 1.5){
+    barCount = FULL_BAR;
+    ctx.clearRect(0, 0, 640, 670);
+    return true;
+  }
+  ctx.beginPath();
+  ctx.arc(320, 335, 300, FULL_BAR, barCount);
+  ctx.stroke();
 }
 
 function beatProgress(timestamp: number){
-    if(!playing){
-      wasPaused = true;
-      return;
-    };
-
-    if(wasPaused){
-      beatStart = timestamp;
-      wasPaused = false;
-    }
-
+    beatStart ??= timestamp;
     const elapsed = timestamp - beatStart;
     beatStart = timestamp;
     beatCount += elapsed * radiansPerMs;
@@ -113,16 +119,20 @@ function beatProgress(timestamp: number){
     }
 }
 
-const ac = new AudioContext();
-const gainNode = ac.createGain();
-gainNode.connect(ac.destination);
+function playBarNote(){
+  playTone(3520);
+}
 
-function playTone(){
+function playBeatNote(){
+  playTone(1760);
+}
+
+function playTone(freq: number){
   const osc = ac.createOscillator();
   osc.connect(gainNode);
 
   osc.type = "sine";
-  osc.frequency.value = 3520;
+  osc.frequency.value = freq;
   osc.start();
   osc.stop(ac.currentTime + 0.1)
 }
