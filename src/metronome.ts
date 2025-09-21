@@ -2,7 +2,7 @@ const TWELVE_OCLOCK = -Math.PI/2;
 const FULL_CIRCLE = Math.PI * 1.5 - TWELVE_OCLOCK;
 
 let count = TWELVE_OCLOCK;
-let bpm = 120;
+let bpm = 170;
 let bps = bpm / 60;
 let beatsPerMeasure = 4;
 let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
@@ -66,6 +66,7 @@ function drawProgress(){
     start = timestamp;
     count += elapsed * radiansPerMs;
     if(count > Math.PI * 1.5){
+      playTone()
       count = TWELVE_OCLOCK;
       ctx.clearRect(0, 0, 640, 670);
     }
@@ -74,4 +75,19 @@ function drawProgress(){
     ctx.stroke();
     drawProgress();
   });
+}
+
+const ac = new AudioContext();
+const gainNode = ac.createGain();
+gainNode.connect(ac.destination);
+
+
+function playTone(){
+  const osc = ac.createOscillator();
+  osc.connect(gainNode);
+  osc.type = "sine";
+  osc.frequency.value = 38.89087296526011 * 6;
+
+  osc.start();
+  setTimeout(() => osc.stop(), 200);
 }
