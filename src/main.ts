@@ -37,12 +37,11 @@ function playBeatNote(){
 let barCount = FULL_BAR;
 let beatCount = FULL_BEAT;
 
-let barStart: number;
-let beatStart: number;
+let barStart = 0;
+let beatStart = 0;
 
 let radiansPerMs = speedFromBpm(100)
 let playing = false;
-let wasPaused = false;
 
 function speedFromBpm(bpm: number){
   let bps = bpm / 60;
@@ -52,6 +51,7 @@ function speedFromBpm(bpm: number){
 }
 
 function resetState(){
+  progCtx.clearRect(0, 0, 640, 670);
   barStart = 0;
   beatStart = 0;
   playBtn.innerHTML = "Play"
@@ -112,14 +112,8 @@ function initProgress(){
 function startMetronome(){
   requestAnimationFrame((timestamp) => {
     if(!playing){
-      wasPaused = true;
       return;
     };
-    if(wasPaused){
-      barStart = timestamp;
-      beatStart = timestamp;
-      wasPaused = false;
-    }
 
     barProgress(timestamp)
     beatProgress(timestamp);
