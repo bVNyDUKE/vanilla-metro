@@ -33,30 +33,6 @@ function playBeatNote(){
   playTone(1760);
 }
 
-///STATE
-let barCount = FULL_BAR;
-let beatCount = FULL_BEAT;
-
-let barStart = 0;
-let beatStart = 0;
-
-let radiansPerMs = speedFromBpm(100)
-let playing = false;
-
-function speedFromBpm(bpm: number){
-  let bps = bpm / 60;
-  let beatsPerMeasure = 4;
-  let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
-  return radiansPerMs;
-}
-
-function resetState(){
-  progCtx.clearRect(0, 0, 640, 670);
-  barStart = 0;
-  beatStart = 0;
-  playBtn.innerHTML = "Play"
-}
-
 ///UI ELEMENTS
 const progCtx = initProgress();
 const playBtn = document.querySelector<HTMLButtonElement>("#play")!;
@@ -74,8 +50,9 @@ function setupPlayButton(){
   const togglePlay = () => {
     playing = !playing;
     if(playing){
-      playBtn.innerHTML = "Pause";
+      playBtn.innerHTML = "Stop";
       initAudio();
+      playBarNote();
       startMetronome();
     } else {
       resetState();
@@ -106,6 +83,32 @@ function initProgress(){
   ctx.strokeStyle = "orange";
   ctx.lineWidth = 10;
   return ctx;
+}
+
+///STATE
+let barCount = FULL_BAR;
+let beatCount = FULL_BEAT;
+
+let barStart: number;
+let beatStart: number;
+
+let radiansPerMs = speedFromBpm(bpmInput.valueAsNumber)
+let playing = false;
+
+function speedFromBpm(bpm: number){
+  let bps = bpm / 60;
+  let beatsPerMeasure = 4;
+  let radiansPerMs = FULL_CIRCLE / ((1_000 / bps) * beatsPerMeasure);
+  return radiansPerMs;
+}
+
+function resetState(){
+  progCtx.clearRect(0, 0, 640, 670);
+  barStart = 0;
+  beatStart = 0;
+  barCount = FULL_BAR;
+  beatCount = FULL_BEAT;
+  playBtn.innerHTML = "Play"
 }
 
 //MAIN LOOP
